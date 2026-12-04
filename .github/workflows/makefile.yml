@@ -10,18 +10,20 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Install dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y clang lld wget git make
+          sudo apt-get install -y clang lld wget curl git make jq
 
       - name: Setup OpenOrbis & GoldHEN SDK
         run: |
           mkdir -p sdk_setup && cd sdk_setup
-          wget -q https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain/releases/download/v0.5.3/Toolchain-llvm-15.tar.gz
-          mkdir -p OpenOrbis && tar -xzf Toolchain-llvm-15.tar.gz -C OpenOrbis
+          TOOLCHAIN_URL=$(curl -s https://api.github.com/repos/OpenOrbis/OpenOrbis-PS4-Toolchain/releases/latest | jq -r '.assets[] | select(.name | test("linux|Toolchain.*tar\\.gz"; "i")) | .browser_download_url' | head -n 1)
+          echo "Downloading: $TOOLCHAIN_URL"
+          curl -fL "$TOOLCHAIN_URL" -o Toolchain.tar.gz
+          mkdir -p OpenOrbis && tar -xzf Toolchain.tar.gz -C OpenOrbis
           git clone --depth 1 https://github.com/GoldHEN/GoldHEN_Plugins_SDK.git
 
       - name: Compile ViegasMenu.prx
