@@ -1,0 +1,37 @@
+name: Build PS4 PRX
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang lld wget git make
+
+      - name: Setup OpenOrbis & GoldHEN SDK
+        run: |
+          mkdir -p sdk_setup && cd sdk_setup
+          wget -q https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain/releases/download/v0.5.3/Toolchain-llvm-15.tar.gz
+          mkdir -p OpenOrbis && tar -xzf Toolchain-llvm-15.tar.gz -C OpenOrbis
+          git clone --depth 1 https://github.com/GoldHEN/GoldHEN_Plugins_SDK.git
+
+      - name: Compile ViegasMenu.prx
+        run: |
+          export OO_PS4_TOOLCHAIN=$(pwd)/sdk_setup/OpenOrbis
+          export GOLDHEN_SDK=$(pwd)/sdk_setup/GoldHEN_Plugins_SDK
+          make
+
+      - name: Upload PRX Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ViegasMenu-PRX
+          path: ViegasMenu.prx
